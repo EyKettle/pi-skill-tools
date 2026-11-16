@@ -10,7 +10,7 @@
 - [TUI 通道规范](arch/tui-channel.md)
 - [模型通道规范](arch/model-channel.md)
 
-[`skills.registry.disable`]: configuration.md
+[`skillTool.registry.disable`]: configuration.md
 
 ## 发现路径
 
@@ -46,7 +46,7 @@
 
 ### 禁用特定发现路径
 
-通过 [`skills.registry.disable`] 可手动禁用的特定发现路径。
+通过 [`skillTool.registry.disable`] 可手动禁用的特定发现路径。
 该配置项的值为已注册发现路径的标识符（包含上述四种）。
 
 被该配置项禁用的位置视为未注册：

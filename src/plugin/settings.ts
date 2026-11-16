@@ -12,7 +12,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { isRecord } from "../shared/predicates";
 
-/** A discovery location registered through `skills.registry.paths`. */
+/** A discovery location registered through `skillTool.registry.paths`. */
 export interface ConfiguredPath {
 	readonly writable: boolean;
 	readonly path: string;
@@ -23,7 +23,7 @@ export interface ResolvedConfig {
 	readonly skillTreeEnabled: boolean;
 	/** Whether the commit log records changes. */
 	readonly historyEnabled: boolean;
-	/** Locations turned off by `skills.registry.disable`. */
+	/** Locations turned off by `skillTool.registry.disable`. */
 	readonly disable: readonly string[];
 	/** The location a bare id is created at. */
 	readonly defaultLocation: string;
@@ -97,7 +97,7 @@ export function readSettings(file: string): Record<string, unknown> {
 }
 
 function skillsSection(settings: Record<string, unknown>): Record<string, unknown> {
-	const skills = settings.skills;
+	const skills = settings.skillTool;
 	return isRecord(skills) ? skills : {};
 }
 

@@ -8,7 +8,7 @@
 
 [技能 ID]: tools.md#技能-id
 [技能 ID 取用规则]: tools.md#取用规则
-[`skills.skillTree.enabled`]: ../configuration.md#配置项
+[`skillTool.skillTree.enabled`]: ../configuration.md#配置项
 [配置读取与生效]: ../configuration.md#配置读取与生效
 
 ## 技能加载树
@@ -18,7 +18,7 @@ skill-tools 将技能储存为应用状态。
 
 通过尾部提示词（`tail-prompt` 扩展）挂载到上下文中，具体见[挂载章节](#挂载)。
 
-加载、存储、挂载与手动路径仅在 [`skills.skillTree.enabled`] 为 `true` 时启用。
+加载、存储、挂载与手动路径仅在 [`skillTool.skillTree.enabled`] 为 `true` 时启用。
 开关的生效时机见[配置读取与生效]。
 
 ## 关闭状态
@@ -154,4 +154,4 @@ Myers 的代价随编辑距离增长，产出前因此设一道中止闸，由 `
 
 所需 ID 为[技能 ID]，支持列表。
 
-[`skills.skillTree.enabled`] 为 `false` 时，以上命令启动时均不注册。
+[`skillTool.skillTree.enabled`] 为 `false` 时，以上命令启动时均不注册。

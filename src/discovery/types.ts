@@ -3,7 +3,7 @@
  * what the index as a whole exposes.
  *
  * The location set is open: the four built-in paths plus whatever
- * `skills.registry.paths` registers. A location is validated against the
+ * `skillTool.registry.paths` registers. A location is validated against the
  * index, never against a closed union, so `SkillStorage` names the concept
  * without enumerating its members.
  */
