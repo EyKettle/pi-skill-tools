@@ -38,12 +38,12 @@ export type ConflictTarget =
  */
 export type SectionSelector =
 	| { readonly kind: "name"; readonly name: string }
-	| { readonly kind: "line"; readonly line: number };
+	| { readonly kind: "line"; readonly line: string };
 
-/** A heading a name matched: the heading line, and the line it stands at. */
+/** A heading a name matched: the heading line, and the hierarchical ordinal it carries. */
 export interface SectionCandidate {
 	readonly heading: string;
-	readonly line: number;
+	readonly ordinal: string;
 }
 
 /**

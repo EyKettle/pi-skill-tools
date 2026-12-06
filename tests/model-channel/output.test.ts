@@ -111,8 +111,8 @@ describe("the preview text", () => {
 			content: {
 				mode: "tree",
 				tree: [
-					{ line: 1, heading: "# Skill" },
-					{ line: 3, heading: "## When to Use" },
+					{ ordinal: "0", heading: "# Skill" },
+					{ ordinal: "1", heading: "## When to Use" },
 				],
 			},
 			issues: [],
@@ -120,8 +120,8 @@ describe("the preview text", () => {
 
 		expect(text.split("\n").slice(5)).toEqual([
 			"======",
-			"1:# Skill",
-			"3:## When to Use",
+			"0:# Skill",
+			"1:## When to Use",
 			"======",
 		]);
 	});
@@ -139,7 +139,7 @@ describe("the preview text", () => {
 					{
 						heading: "## When to Use",
 						content: "Use it.",
-						subSections: [{ line: 5, heading: "### Details" }],
+						subSections: [{ ordinal: "2", heading: "### Details" }],
 					},
 				],
 			},
@@ -151,7 +151,7 @@ describe("the preview text", () => {
 			"",
 			"Use it.",
 			"",
-			"5:### Details",
+			"2:### Details",
 			"======",
 		]);
 	});

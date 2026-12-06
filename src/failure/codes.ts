@@ -46,9 +46,9 @@ const RECOVERY_BY_CODE: Record<FailureCode, string> = {
 	FILE_NOT_TEXT:
 		"Read a text file instead; binary content is not readable with this tool.",
 	SECTION_NOT_FOUND:
-		"Omit section to see the section tree, then use a valid name or the heading's line number.",
+		"Omit section to see the section tree, then use a valid name or the heading's hierarchical ordinal.",
 	SECTION_AMBIGUOUS:
-		"Retry with the heading's line number, choosing one of the listed candidates.",
+		"Retry with the heading's hierarchical ordinal, choosing one of the listed candidates.",
 	FILTER_INVALID: "Fix the pattern, or use a plain string.",
 	BATCH_EMPTY: "Provide at least one ID.",
 	NOT_LOADED: "Confirm with /skill:loaded, then cancel an ID it lists.",

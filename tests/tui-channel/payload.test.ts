@@ -165,7 +165,7 @@ describe("isTransportPayload", () => {
 						kind: "sectionAmbiguous",
 						path: "/skills/x/SKILL.md",
 						name: "Same",
-						candidates: [{ heading: "## Same", line: 3 }],
+						candidates: [{ heading: "## Same", ordinal: "1" }],
 					}),
 				},
 			],

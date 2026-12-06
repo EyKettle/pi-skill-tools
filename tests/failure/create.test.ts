@@ -41,7 +41,7 @@ const VALID_EVIDENCE: { [C in FailureCode]: EvidenceByCode[C] } = {
 		kind: "sectionAmbiguous",
 		path: "/skills/x/SKILL.md",
 		name: "When to Use",
-		candidates: [{ heading: "## When to Use", line: 12 }],
+		candidates: [{ heading: "## When to Use", ordinal: "2" }],
 	},
 	FILTER_INVALID: { kind: "filter", key: "metadata.tags", pattern: "([a-z" },
 	BATCH_EMPTY: { kind: "none" },
@@ -114,7 +114,7 @@ describe("createFailure", () => {
 		const evidence = {
 			kind: "section",
 			path: "/skills/x/SKILL.md",
-			selector: { kind: "line", line: 1.5 },
+			selector: { kind: "line", line: "1.5" },
 		} as const;
 
 		expect(createFailure("SECTION_NOT_FOUND", evidence).evidence).toEqual(evidence);
@@ -125,7 +125,7 @@ describe("createFailure", () => {
 			kind: "sectionAmbiguous",
 			path: "/skills/x/SKILL.md",
 			name: "",
-			candidates: [{ heading: "# ", line: 1 }, { heading: "## ", line: 3 }],
+			candidates: [{ heading: "# ", ordinal: "0" }, { heading: "## ", ordinal: "2" }],
 		} as const;
 
 		expect(createFailure("SECTION_AMBIGUOUS", evidence).evidence).toEqual(evidence);
@@ -196,7 +196,7 @@ describe("createFailure", () => {
 					kind: "sectionAmbiguous",
 					path: "/x",
 					name: "When to Use",
-					candidates: [{ heading: "## When to Use", line: 1.5 }],
+					candidates: [{ heading: "## When to Use", ordinal: "" }],
 				} as never),
 			).toThrow(FailureGuardError);
 		});

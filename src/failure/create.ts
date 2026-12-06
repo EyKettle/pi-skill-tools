@@ -157,9 +157,9 @@ function assertSelector(code: FailureCode, selector: unknown): void {
 		return;
 	}
 	if (value.kind === "line") {
-		if (typeof value.line !== "number" || !Number.isFinite(value.line)) {
+		if (typeof value.line !== "string" || value.line.trim() === "") {
 			throw new FailureGuardError(
-				`failure '${code}' requires a section selector with a finite numeric line`,
+				`failure '${code}' requires a section selector with a non-empty string line`,
 			);
 		}
 		return;
@@ -182,11 +182,11 @@ function assertCandidates(code: FailureCode, candidates: unknown): void {
 		if (typeof candidate !== "object" || candidate === null) {
 			throw new FailureGuardError(`failure '${code}' requires a candidate object`);
 		}
-		const value = candidate as { heading?: unknown; line?: unknown };
+		const value = candidate as { heading?: unknown; ordinal?: unknown };
 		assertText(code, "candidate heading", value.heading);
-		if (typeof value.line !== "number" || !Number.isInteger(value.line)) {
+		if (typeof value.ordinal !== "string" || value.ordinal.trim() === "") {
 			throw new FailureGuardError(
-				`failure '${code}' requires a candidate with an integer line`,
+				`failure '${code}' requires a candidate with a non-empty string ordinal`,
 			);
 		}
 	}

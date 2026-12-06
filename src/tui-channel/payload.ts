@@ -336,7 +336,7 @@ function isSectionSelector(value: unknown): boolean {
 	}
 	return (
 		value.kind === "line" &&
-		typeof value.line === "number" &&
-		Number.isFinite(value.line)
+		typeof value.line === "string" &&
+		value.line.trim() !== ""
 	);
 }

@@ -8,7 +8,7 @@ import { parseSections, projectSections, selectSections } from "../../src/files/
 const PATH = "/skills/x/SKILL.md";
 
 describe("parseSections", () => {
-	it("gives every heading its physical line, level and title", () => {
+	it("gives every heading its physical line, hierarchical ordinal, level and title", () => {
 		const markdown = [
 			"# My Skill",
 			"",
@@ -26,12 +26,35 @@ describe("parseSections", () => {
 		const document = parseSections(markdown, PATH);
 
 		expect(
-			document.headings.map((heading) => [heading.line, heading.level, heading.title]),
+			document.headings.map((heading) => [
+				heading.line,
+				heading.ordinal,
+				heading.level,
+				heading.title,
+			]),
 		).toEqual([
-			[1, 1, "My Skill"],
-			[3, 2, "Overview"],
-			[6, 2, "When to Use"],
-			[10, 2, "Instructions"],
+			[1, "0", 1, "My Skill"],
+			[3, "1", 2, "Overview"],
+			[6, "2", 2, "When to Use"],
+			[10, "3", 2, "Instructions"],
+		]);
+	});
+
+	it("numbers every heading hierarchically, whatever its level", () => {
+		const markdown = [
+			"# Skill",
+			"### Deep before shallow",
+			"## Shallow after deep",
+			"#### Deeper still",
+		].join("\n");
+
+		const document = parseSections(markdown, PATH);
+
+		expect(document.headings.map((heading) => heading.ordinal)).toEqual([
+			"0",
+			"1",
+			"2",
+			"2.1",
 		]);
 	});
 
@@ -301,28 +324,28 @@ describe("selectSections", () => {
 			path: PATH,
 			name: "When to Use",
 			candidates: [
-				{ heading: "## When to Use", line: 3 },
-				{ heading: "## When to Use", line: 12 },
+				{ heading: "## When to Use", ordinal: "1" },
+				{ heading: "## When to Use", ordinal: "3" },
 			],
 		});
 	});
 
-	it("resolves a line address to the heading that stands there", () => {
-		const selection = selectSections(SELECTION_DOCUMENT, [{ kind: "line", line: 6 }]);
+	it("resolves an ordinal address to the heading that carries it", () => {
+		const selection = selectSections(SELECTION_DOCUMENT, [{ kind: "line", line: "1" }]);
 
-		expect(selection.selected.map((heading) => heading.line)).toEqual([6]);
+		expect(selection.selected.map((heading) => heading.line)).toEqual([3]);
 		expect(selection.issues).toEqual([]);
 	});
 
-	it("reports a line address that is not a heading", () => {
-		const selection = selectSections(SELECTION_DOCUMENT, [{ kind: "line", line: 4 }]);
+	it("reports an ordinal address that names no heading", () => {
+		const selection = selectSections(SELECTION_DOCUMENT, [{ kind: "line", line: "99" }]);
 
 		expect(selection.selected).toEqual([]);
 		expect(selection.issues[0]?.failure.code).toBe("SECTION_NOT_FOUND");
 		expect(selection.issues[0]?.failure.evidence).toEqual({
 			kind: "section",
 			path: PATH,
-			selector: { kind: "line", line: 4 },
+			selector: { kind: "line", line: "99" },
 		});
 	});
 
@@ -330,21 +353,21 @@ describe("selectSections", () => {
 		const document = parseSections("## 42\nThe answer.\n", PATH);
 
 		const byName = selectSections(document, [{ kind: "name", name: "42" }]);
-		const byLine = selectSections(document, [{ kind: "line", line: 42 }]);
+		const byOrdinal = selectSections(document, [{ kind: "line", line: "99" }]);
 
 		expect(byName.selected.map((heading) => heading.line)).toEqual([1]);
-		expect(byLine.selected).toEqual([]);
-		expect(byLine.issues[0]?.failure.code).toBe("SECTION_NOT_FOUND");
+		expect(byOrdinal.selected).toEqual([]);
+		expect(byOrdinal.issues[0]?.failure.code).toBe("SECTION_NOT_FOUND");
 	});
 
 	it("resolves every selector on its own", () => {
 		const selection = selectSections(SELECTION_DOCUMENT, [
 			{ kind: "name", name: "Other" },
 			{ kind: "name", name: "Nope" },
-			{ kind: "line", line: 6 },
+			{ kind: "line", line: "1" },
 		]);
 
-		expect(selection.selected.map((heading) => heading.line)).toEqual([6, 9]);
+		expect(selection.selected.map((heading) => heading.line)).toEqual([3, 9]);
 		expect(selection.issues).toHaveLength(1);
 		expect(selection.issues[0]?.selector).toEqual({ kind: "name", name: "Nope" });
 	});
@@ -352,7 +375,7 @@ describe("selectSections", () => {
 	it("keeps one heading when two selectors reach it", () => {
 		const selection = selectSections(SELECTION_DOCUMENT, [
 			{ kind: "name", name: "Other" },
-			{ kind: "line", line: 9 },
+			{ kind: "line", line: "2" },
 		]);
 
 		expect(selection.selected.map((heading) => heading.line)).toEqual([9]);
@@ -377,11 +400,11 @@ describe("projectSections", () => {
 		expect(projection.mode).toBe("tree");
 		if (projection.mode !== "tree") return;
 		expect(projection.headings).toEqual([
-			{ line: 1, heading: "# Skill" },
-			{ line: 3, heading: "## When to Use" },
-			{ line: 6, heading: "### Details" },
-			{ line: 9, heading: "## Other" },
-			{ line: 12, heading: "## When to Use" },
+			{ ordinal: "0", heading: "# Skill" },
+			{ ordinal: "1", heading: "## When to Use" },
+			{ ordinal: "1.1", heading: "### Details" },
+			{ ordinal: "2", heading: "## Other" },
+			{ ordinal: "3", heading: "## When to Use" },
 		]);
 	});
 
@@ -391,8 +414,8 @@ describe("projectSections", () => {
 
 	it("keeps a parent's body apart from its descendant's body", () => {
 		const selection = selectSections(SELECTION_DOCUMENT, [
-			{ kind: "line", line: 3 },
-			{ kind: "line", line: 6 },
+			{ kind: "line", line: "1" },
+			{ kind: "line", line: "1.1" },
 		]);
 
 		const projection = projectSections(SELECTION_DOCUMENT, selection);
@@ -403,7 +426,7 @@ describe("projectSections", () => {
 			{
 				heading: "## When to Use",
 				content: "Use it here.",
-				subSections: [{ line: 6, heading: "### Details" }],
+				subSections: [{ ordinal: "1.1", heading: "### Details" }],
 			},
 			{
 				heading: "### Details",
@@ -414,15 +437,15 @@ describe("projectSections", () => {
 	});
 
 	it("counts the heading, the body and the directory a section shows", () => {
-		const selection = selectSections(SELECTION_DOCUMENT, [{ kind: "line", line: 3 }]);
+		const selection = selectSections(SELECTION_DOCUMENT, [{ kind: "line", line: "1" }]);
 
 		expect(projectSections(SELECTION_DOCUMENT, selection).viewedLines).toBe(3);
 	});
 
 	it("counts a source line once when two sections show it", () => {
 		const selection = selectSections(SELECTION_DOCUMENT, [
-			{ kind: "line", line: 3 },
-			{ kind: "line", line: 6 },
+			{ kind: "line", line: "1" },
+			{ kind: "line", line: "1.1" },
 		]);
 
 		expect(projectSections(SELECTION_DOCUMENT, selection).viewedLines).toBe(4);

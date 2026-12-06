@@ -140,7 +140,7 @@ describe("preview_skill", () => {
 		const outcome = toolFor(world).execute({ id: "git", section, subsectionVisibility });
 
 		expect(outcome.content.split("\n").slice(5)).toEqual([
-			"======", "1:## Parent", "4:### Child", "7:#### Grandchild", "10:## Peer", "======",
+			"======", "1:## Parent", "1.1:### Child", "1.1.1:#### Grandchild", "2:## Peer", "======",
 		]);
 		expect(outcome.details).toMatchObject({
 			outcome: "success",
@@ -150,7 +150,7 @@ describe("preview_skill", () => {
 
 	it.each([
 		{ subsectionVisibility: "hide", viewedLines: 2, visibleText: "Parent body." },
-		{ subsectionVisibility: "tree", viewedLines: 4, visibleText: "4:### Child" },
+		{ subsectionVisibility: "tree", viewedLines: 4, visibleText: "1.1:### Child" },
 		{ subsectionVisibility: "expand", viewedLines: 6, visibleText: "Grandchild body." },
 	])("preserves successful selections beside failures: $subsectionVisibility", ({ subsectionVisibility, viewedLines, visibleText }) => {
 		const world = makeWorld();
@@ -223,9 +223,9 @@ describe("preview_skill", () => {
 		expect(lines[0]).toBe(sourceLineOf(dir, "git"));
 		expect(lines.slice(5)).toEqual([
 			"======",
-			"1:# Skill",
-			"3:## When to Use",
-			"6:## Other",
+			"0:# Skill",
+			"1:## When to Use",
+			"2:## Other",
 			"======",
 		]);
 	});
@@ -240,9 +240,9 @@ describe("preview_skill", () => {
 		expect(lines[0]).toBe(sourceLineOf(dir, "git"));
 		expect(lines.slice(5)).toEqual([
 			"======",
-			"1:# Skill",
-			"3:## When to Use",
-			"6:## Other",
+			"0:# Skill",
+			"1:## When to Use",
+			"2:## Other",
 			"======",
 		]);
 	});
@@ -266,11 +266,11 @@ describe("preview_skill", () => {
 		]);
 	});
 
-	it("reads the section a line address names", () => {
+	it("reads the section an ordinal address names", () => {
 		const world = makeWorld();
 		writeSkill(world.globalSkills, "git", BODY);
 
-		const outcome = toolFor(world).execute({ id: "git", section: 6 });
+		const outcome = toolFor(world).execute({ id: "git", section: "2" });
 
 		expect(outcome.content.split("\n").slice(5)).toEqual([
 			"======",
@@ -395,19 +395,19 @@ describe("preview_skill", () => {
 
 		const outcome = toolFor(world).execute({
 			id: "git",
-			section: ["When to Use", 6],
+			section: ["When to Use", "1"],
 		});
 		if (outcome.details.outcome !== "success") throw new Error("fixture");
 
 		const card = presentRow(outcome.details, {
 			tool: "preview_skill",
-			args: { id: "git", section: ["When to Use", 6] },
+			args: { id: "git", section: ["When to Use", "1"] },
 			expanded: false,
 			content: outcome.content,
 		});
 
 		expect(card.call.map((span) => span.text).join("")).toBe(
-			'Preview git "When to Use", 6',
+			'Preview git "When to Use", "1"',
 		);
 	});
 
@@ -474,7 +474,7 @@ describe("preview_skill", () => {
 
 		expect(outcome.isError).toBe(false);
 		expect(outcome.content).toContain(
-			`"Same": SECTION_AMBIGUOUS; matches "## Same" (3), "## Same" (6). ${recoveryFor("SECTION_AMBIGUOUS")}`,
+			`"Same": SECTION_AMBIGUOUS; matches "## Same" (1), "## Same" (2). ${recoveryFor("SECTION_AMBIGUOUS")}`,
 		);
 	});
 
@@ -486,7 +486,7 @@ describe("preview_skill", () => {
 			"## Parent\nParent body.\n\n### Child\nChild body.\n",
 		);
 
-		const outcome = toolFor(world).execute({ id: "git", section: [1, 4] });
+		const outcome = toolFor(world).execute({ id: "git", section: ["1", "1.1"] });
 
 		expect(outcome.content.split("\n").slice(5)).toEqual([
 			"======",
@@ -494,7 +494,7 @@ describe("preview_skill", () => {
 			"",
 			"Parent body.",
 			"",
-			"4:### Child",
+			"1.1:### Child",
 			"",
 			"### Child",
 			"",
@@ -673,7 +673,7 @@ describe("preview_skill", () => {
 						code: "SECTION_AMBIGUOUS",
 						evidence: {
 							name,
-							candidates: [{ heading: "# ", line: 1 }, { heading: "## ", line: 3 }],
+							candidates: [{ heading: "# ", ordinal: "0" }, { heading: "## ", ordinal: "1" }],
 						},
 					},
 				}],

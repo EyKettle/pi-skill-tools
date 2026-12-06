@@ -39,7 +39,7 @@ const EVIDENCE: { [C in FailureCode]: EvidenceByCode[C] } = {
 		kind: "sectionAmbiguous",
 		path: "/skills/x/SKILL.md",
 		name: "When to Use",
-		candidates: [{ heading: "## When to Use", line: 12 }],
+		candidates: [{ heading: "## When to Use", ordinal: "2" }],
 	},
 	FILTER_INVALID: { kind: "filter", key: "metadata.tags", pattern: "([a-z" },
 	BATCH_EMPTY: { kind: "none" },
@@ -109,21 +109,21 @@ describe("reasonText", () => {
 			reasonText({
 				kind: "section",
 				path: "/x",
-				selector: { kind: "line", line: 42 },
+				selector: { kind: "line", line: "42" },
 			}),
-		).toBe('Line 42 of "/x" is not a heading.');
+		).toBe('Heading 42 of "/x" is not a heading.');
 		expect(
 			reasonText({
 				kind: "sectionAmbiguous",
 				path: "/x",
 				name: "When to Use",
 				candidates: [
-					{ heading: "## When to Use", line: 3 },
-					{ heading: "## When to Use", line: 12 },
+					{ heading: "## When to Use", ordinal: "1" },
+					{ heading: "## When to Use", ordinal: "3" },
 				],
 			}),
 		).toBe(
-			'The name "When to Use" matches 2 headings in "/x": "## When to Use" (3), "## When to Use" (12).',
+			'The name "When to Use" matches 2 headings in "/x": "## When to Use" (1), "## When to Use" (3).',
 		);
 		expect(
 			reasonText({ kind: "filter", key: "tags", pattern: "([a-z" }),
@@ -211,11 +211,11 @@ describe("sectionIssueText", () => {
 		);
 	});
 
-	it("keeps a line selector the line it was", () => {
+	it("keeps an ordinal selector the ordinal it was", () => {
 		const failure = createFailure("SECTION_NOT_FOUND", {
 			kind: "section",
 			path: "/skills/x/SKILL.md",
-			selector: { kind: "line", line: 42 },
+			selector: { kind: "line", line: "42" },
 		});
 
 		expect(sectionIssueText(failure)).toBe(
@@ -229,13 +229,13 @@ describe("sectionIssueText", () => {
 			path: "/skills/x/SKILL.md",
 			name: "When to Use",
 			candidates: [
-				{ heading: "## When to Use", line: 3 },
-				{ heading: "## When to Use", line: 12 },
+				{ heading: "## When to Use", ordinal: "1" },
+				{ heading: "## When to Use", ordinal: "3" },
 			],
 		});
 
 		expect(sectionIssueText(failure)).toBe(
-			`"When to Use": SECTION_AMBIGUOUS; matches "## When to Use" (3), "## When to Use" (12). ${recoveryFor("SECTION_AMBIGUOUS")}`,
+			`"When to Use": SECTION_AMBIGUOUS; matches "## When to Use" (1), "## When to Use" (3). ${recoveryFor("SECTION_AMBIGUOUS")}`,
 		);
 	});
 });

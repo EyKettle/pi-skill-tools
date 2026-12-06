@@ -28,7 +28,7 @@ export function definePreviewSkillTool(deps: ToolDeps) {
 		description:
 			"Show a skill file's size, line count, and timestamps, and read the sections of its text. " +
 			"`id` is the skill's ID, or its ID with a related-file suffix. " +
-			"`section` is a heading title without the leading `#`, the line a heading stands at, or a list of them; " +
+			"`section` is a heading title without the leading `#`, the hierarchical ordinal a heading carries, or a list of them; " +
 			"omit it to list the file's section tree. " +
 			"Every selector stands on its own: the sections that resolve are shown, and the ones that do not are reported beside them. " +
 			"The file is read whole; its content is returned in the tool result, and the call neither loads nor mounts the skill. " +
@@ -45,16 +45,16 @@ export function definePreviewSkillTool(deps: ToolDeps) {
 						Type.String({
 							description: "A heading title, without the leading `#`.",
 						}),
-						Type.Number({
-							description: "The line a heading stands at.",
+						Type.String({
+							description: "The hierarchical ordinal a heading carries: 0, 1, 2.1, …",
 						}),
-						Type.Array(Type.Union([Type.String(), Type.Number()]), {
-							description: "One or more sections: heading titles and heading lines.",
+						Type.Array(Type.Union([Type.String(), Type.String()]), {
+							description: "One or more sections: heading titles and hierarchical ordinals.",
 						}),
 					],
 					{
 						description:
-							"The section to read: a heading title, the line a heading stands at, or a list of them. " +
+							"The section to read: a heading title, the hierarchical ordinal a heading carries, or a list of them. " +
 							"Omit it to list the file's section tree.",
 					},
 				),
@@ -66,7 +66,7 @@ export function definePreviewSkillTool(deps: ToolDeps) {
 						default: SUBSECTION_VISIBILITIES.default,
 						description:
 							"Control the subsections of selected sections: hide omits them; " +
-							"tree lists all descendant headings; expand shows every descendant heading and body without line numbers. " +
+							"tree lists all descendant headings; expand shows every descendant heading and body without ordinals. " +
 							"Ignored when section is omitted or an empty list.",
 					},
 				),
@@ -152,14 +152,19 @@ function sectionSelectors(value: unknown): readonly SectionSelector[] | undefine
 
 function selectorOf(value: unknown): SectionSelector {
 	if (typeof value === "string") {
-		return { kind: "name", name: value };
+		return isOrdinal(value) ? { kind: "line", line: value } : { kind: "name", name: value };
 	}
 	if (typeof value === "number" && Number.isFinite(value)) {
-		return { kind: "line", line: value };
+		return { kind: "line", line: String(value) };
 	}
 	throw new Error(
-		"preview_skill requires `section` to name a heading title or a heading line",
+		"preview_skill requires `section` to name a heading title or a heading ordinal",
 	);
+}
+
+/** Whether a string is a hierarchical ordinal: digits and dots, such as 0, 1, or 2.1. */
+function isOrdinal(value: string): boolean {
+	return /^\d+(?:\.\d+)*$/.test(value);
 }
 
 /** The projection as the model channel states it. */

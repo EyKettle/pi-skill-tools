@@ -76,7 +76,7 @@ function sectionReason(evidence: EvidenceByCode["SECTION_NOT_FOUND"]): string {
 	if (evidence.selector.kind === "name") {
 		return `The file "${evidence.path}" has no section "${evidence.selector.name}".`;
 	}
-	return `Line ${evidence.selector.line} of "${evidence.path}" is not a heading.`;
+	return `Heading ${evidence.selector.line} of "${evidence.path}" is not a heading.`;
 }
 
 /** The reason a name reached several headings. */
@@ -109,9 +109,9 @@ function selectorLabel(selector: SectionSelector): string {
 	return selector.kind === "name" ? selector.name : String(selector.line);
 }
 
-/** The candidate headings, with the lines they stand at. */
+/** The candidate headings, with the hierarchical ordinals they carry. */
 function candidateList(candidates: readonly SectionCandidate[]): string {
 	return candidates
-		.map((candidate) => `"${candidate.heading}" (${candidate.line})`)
+		.map((candidate) => `"${candidate.heading}" (${candidate.ordinal})`)
 		.join(", ");
 }

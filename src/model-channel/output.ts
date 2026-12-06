@@ -27,9 +27,9 @@ export interface ChangeRow {
 	readonly action: "Loaded" | "Refreshed" | "Unchanged" | "Unloaded";
 }
 
-/** A heading as a reader sees it in a tree: the line it stands at, and its heading. */
+/** A heading as a reader sees it in a tree: its hierarchical ordinal, and its heading. */
 export interface PreviewEntry {
-	readonly line: number;
+	readonly ordinal: string;
 	readonly heading: string;
 }
 
@@ -161,9 +161,9 @@ function sectionLines(section: PreviewSection): string[] {
 	return parts.join("\n\n").split("\n");
 }
 
-/** One entry of the section tree: the line a heading stands at, and its heading. */
+/** One entry of the section tree: the hierarchical ordinal a heading carries, and its heading. */
 function treeLine(entry: PreviewEntry): string {
-	return `${entry.line}:${entry.heading}`;
+	return `${entry.ordinal}:${entry.heading}`;
 }
 
 /**

@@ -9,9 +9,12 @@
  * hold a shorter one and the heading it shows stays code.
  *
  * Every heading carries its physical line, counted from 1, so a reader can point
- * at the source it came from. A section's own body is the lines between its
- * heading and the next heading of any level: the text that belongs to it, with
- * the nested sections left to themselves.
+ * at the source it came from; it also carries a hierarchical ordinal, its outline
+ * number, which is how a reader names it: the level-1 heading is 0, a level-2
+ * heading counts its level-2 siblings from 1, and a deeper heading appends its
+ * own index to its parent's ordinal. A section's own body is the lines between
+ * its heading and the next heading of any level: the text that belongs to it,
+ * with the nested sections left to themselves.
  *
  * One parse answers every question the rest of the tree asks: navigation,
  * matching and projection all read this representation, so they never disagree
@@ -34,6 +37,8 @@ export interface SectionHeading {
 	readonly level: number;
 	/** The heading's physical line in the file, counted from 1. */
 	readonly line: number;
+	/** The heading's hierarchical ordinal (outline number), such as 0, 1, or 2.1. */
+	readonly ordinal: string;
 	/** The heading line as the file carries it. */
 	readonly heading: string;
 	/** The lines between this heading and the next heading. */
@@ -210,6 +215,7 @@ function nest(
 	bodies: readonly SectionBody[],
 ): SectionHeading[] {
 	const children = childIndexes(hits);
+	const ordinals = hierarchicalOrdinals(hits, children);
 	const headings: SectionHeading[] = new Array(hits.length);
 	for (let index = hits.length - 1; index >= 0; index -= 1) {
 		const hit = hits[index];
@@ -218,6 +224,7 @@ function nest(
 			title: hit.title,
 			level: hit.level,
 			line: hit.line,
+			ordinal: ordinals[index],
 			heading: hit.heading,
 			content: body.content,
 			contentLines: body.contentLines,
@@ -225,6 +232,47 @@ function nest(
 		};
 	}
 	return headings;
+}
+
+/**
+ * The hierarchical ordinal of every heading: the level-1 heading is 0, a
+ * level-2 heading counts its siblings from 1, and a deeper heading appends its
+ * own sibling index to its parent's ordinal. A heading above level 2 with no
+ * level-1 ancestor counts as a level-2 sibling.
+ */
+function hierarchicalOrdinals(
+	hits: readonly HeadingHit[],
+	children: readonly (readonly number[])[],
+): string[] {
+	const ordinals: string[] = new Array(hits.length);
+	const assign = (parent: number, prefix: string): void => {
+		let sibling = 0;
+		for (const child of children[parent]) {
+			sibling += 1;
+			ordinals[child] = `${prefix}${sibling}`;
+			assign(child, `${ordinals[child]}.`);
+		}
+	};
+	for (let index = 0; index < hits.length; index += 1) {
+		if (hits[index].level === 1) {
+			ordinals[index] = "0";
+			assign(index, "");
+		}
+	}
+	let sibling = 0;
+	for (let index = 0; index < hits.length; index += 1) {
+		if (ordinals[index] === undefined) {
+			const hasLevelOneAncestor = hits
+				.slice(0, index)
+				.some((hit) => hit.level === 1);
+			if (!hasLevelOneAncestor) {
+				sibling += 1;
+				ordinals[index] = String(sibling);
+				assign(index, `${ordinals[index]}.`);
+			}
+		}
+	}
+	return ordinals;
 }
 
 /** The direct children of every heading, as positions in the heading list. */
@@ -260,9 +308,9 @@ export interface SectionSelection {
 	readonly issues: readonly SectionIssue[];
 }
 
-/** A heading as the tree shows it: the line it stands at, and its heading line. */
+/** A heading as the tree shows it: its hierarchical ordinal, and its heading line. */
 export interface SectionEntry {
-	readonly line: number;
+	readonly ordinal: string;
 	readonly heading: string;
 }
 
@@ -330,7 +378,7 @@ export function projectSections(
 ): SectionProjection {
 	if (selection === undefined) {
 		const headings = document.headings.map((heading) => ({
-			line: heading.line,
+			ordinal: heading.ordinal,
 			heading: heading.heading,
 		}));
 		return { mode: "tree", headings, viewedLines: headings.length };
@@ -347,7 +395,7 @@ export function projectSections(
 			heading: heading.heading,
 			content: heading.content,
 			subSections: descendants.map((descendant) => ({
-				line: descendant.line,
+				ordinal: descendant.ordinal,
 				heading: descendant.heading,
 			})),
 		});
@@ -372,7 +420,9 @@ function matchSelector(
 	selector: SectionSelector,
 ): SelectorMatch {
 	if (selector.kind === "line") {
-		const heading = document.headings.find((entry) => entry.line === selector.line);
+		const heading = document.headings.find(
+			(entry) => entry.ordinal === selector.line,
+		);
 		return heading === undefined
 			? { ok: false, failure: notFound(document, selector) }
 			: { ok: true, heading };
@@ -394,7 +444,7 @@ function matchSelector(
 				name: selector.name,
 				candidates: matches.map((heading) => ({
 					heading: heading.heading,
-					line: heading.line,
+					ordinal: heading.ordinal,
 				})),
 			}),
 		};
