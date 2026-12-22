@@ -1,39 +1,27 @@
-/**
- * The model channel's success text: what the tool result's `content` says.
- *
- * This text is the reader's whole view of a successful call, and the card
- * shows it verbatim as `{output}`, so every line here is the document's
- * wording, not a paraphrase. The module knows nothing of the index or the
- * card: display ids and paths arrive as strings.
- */
+/** The model channel's visible text, which the TUI displays verbatim. */
 import type { Failure } from "../failure/types";
 import { sectionIssueText } from "./failure-text";
 
-/** One listed object: its display id and the path on disk. */
 export interface ListedItem {
 	readonly displayId: string;
 	readonly path: string;
 }
 
-/** One search hit: its display id and the document's frontmatter, verbatim. */
 export interface SearchHit {
 	readonly displayId: string;
 	readonly frontmatter: string;
 }
 
-/** One row of a load or cancel result. */
 export interface ChangeRow {
 	readonly displayId: string;
 	readonly action: "Loaded" | "Refreshed" | "Unchanged" | "Unloaded";
 }
 
-/** A heading as a reader sees it in a tree: its hierarchical ordinal, and its heading. */
 export interface PreviewEntry {
 	readonly ordinal: string;
 	readonly heading: string;
 }
 
-/** One selected section, as the model text shows it. */
 export interface PreviewSection {
 	readonly heading: string;
 	readonly content: string;
@@ -41,14 +29,12 @@ export interface PreviewSection {
 	readonly subSections: readonly PreviewEntry[];
 }
 
-/** What a preview shows: the file's tree, or the sections a selection chose. */
 export type PreviewContent =
 	| { readonly mode: "tree"; readonly tree: readonly PreviewEntry[] }
-	| { readonly mode: "sections"; readonly sections: readonly PreviewSection[] };
+	| { readonly mode: "sections"; readonly sections: readonly PreviewSection[] }
+	| { readonly mode: "raw"; readonly text: string };
 
-/** What a preview states: the file it read, its statistics, its content, and its issues. */
 export interface PreviewText {
-	/** The file the preview read: its display id and absolute path. */
 	readonly source: ListedItem;
 	readonly totalLines: number;
 	readonly totalBytes: number;
@@ -59,13 +45,11 @@ export interface PreviewText {
 	readonly issues: readonly Failure[];
 }
 
-/** A removal of a skill: the directory and every file under it. */
 export interface RemovedSkill {
 	readonly path: string;
 	readonly files: readonly string[];
 }
 
-/** A rename of a skill: the directory on both sides, and every file with its own pair. */
 export interface MovedSkill {
 	readonly from: string;
 	readonly to: string;
@@ -78,18 +62,15 @@ export interface MovedSkill {
 export const EMPTY_LIST_SKILLS = "No skill found";
 export const EMPTY_LIST_TAGS = "No tag found";
 export const EMPTY_LIST_FILES = "No file found";
-/** A single-file skill can hold no related files; the sentence is fixed. */
 export const SINGLE_FILE_SKILL = "Single file skill has no related files";
 export const EMPTY_PREVIEW = "Nothing to view";
 export const EMPTY_SEARCH = "No matches";
 export const EMPTY_CREATE = "Nothing to write";
 
-/** `list_skills`: one `[id] path` line per skill. */
 export function listSkillsText(items: readonly ListedItem[]): string {
 	return listText(items, EMPTY_LIST_SKILLS);
 }
 
-/** `list_skill_tags`: every tag on one line, comma-separated. */
 export function listSkillTagsText(tags: readonly string[]): string {
 	if (tags.length === 0) {
 		return EMPTY_LIST_TAGS;
@@ -97,17 +78,11 @@ export function listSkillTagsText(tags: readonly string[]): string {
 	return tags.join(", ");
 }
 
-/** `list_skill_files`: one `[id] path` line per related file. */
 export function listSkillFilesText(items: readonly ListedItem[]): string {
 	return listText(items, EMPTY_LIST_FILES);
 }
 
-/**
- * `preview_skill`: the source line, the statistics, the sections or the tree
- * between the separators, and the selections that reached no heading after
- * them. An empty file keeps the source line and answers with the empty
- * sentence: the call still says which file it read.
- */
+/** Raw text keeps its original line endings and trailing spaces. */
 export function previewSkillText(preview: PreviewText): string {
 	const source = itemLine(preview.source);
 	if (preview.totalLines === 0) {
@@ -120,20 +95,29 @@ export function previewSkillText(preview: PreviewText): string {
 		`Created At: ${preview.createdAt}`,
 		`Updated At: ${preview.updatedAt}`,
 		"======",
-		...contentLines(preview.content),
-		"======",
 	];
-	if (preview.issues.length > 0) {
-		lines.push("[WARN] Some section selections failed:");
-		for (const issue of preview.issues) {
-			lines.push(sectionIssueText(issue));
-		}
+	if (preview.content.mode === "raw") {
+		lines.push(preview.content.text, "======");
+	} else {
+		lines.push(...contentLines(preview.content), "======");
 	}
+	lines.push(...sectionIssueLines(preview.issues));
 	return lines.join("\n");
 }
 
-/** The lines the framed part carries: the tree, or the chosen sections. */
-function contentLines(content: PreviewContent): string[] {
+function sectionIssueLines(issues: readonly Failure[]): string[] {
+	if (issues.length === 0) {
+		return [];
+	}
+	return [
+		"[WARN] Some section selections failed:",
+		...issues.map(sectionIssueText),
+	];
+}
+
+function contentLines(
+	content: Exclude<PreviewContent, { readonly mode: "raw" }>,
+): string[] {
 	if (content.mode === "tree") {
 		return content.tree.map(treeLine);
 	}
@@ -147,7 +131,6 @@ function contentLines(content: PreviewContent): string[] {
 	return lines;
 }
 
-/** One section: its heading, its own body, and the directory under it. */
 function sectionLines(section: PreviewSection): string[] {
 	const parts = [section.heading];
 	if (section.content !== "") {
@@ -161,41 +144,28 @@ function sectionLines(section: PreviewSection): string[] {
 	return parts.join("\n\n").split("\n");
 }
 
-/** One entry of the section tree: the hierarchical ordinal a heading carries, and its heading. */
 function treeLine(entry: PreviewEntry): string {
 	return `${entry.ordinal}:${entry.heading}`;
 }
 
-/**
- * `search_skill`: `[id]` then the document's frontmatter, one block each,
- * blocks separated by a blank line.
- */
 export function searchSkillText(hits: readonly SearchHit[]): string {
 	if (hits.length === 0) {
 		return EMPTY_SEARCH;
 	}
-	// Entries are blank-line separated.
 	return hits
 		.map((hit) => `[${hit.displayId}]\n${hit.frontmatter}`)
 		.join("\n\n");
 }
 
-/**
- * A load or unload result: the action, then every id it applied to.
- *
- * One text serves both tools: the action word already says which happened,
- * so the caller does not distinguish import from cancel.
- */
+/** The same result applies to both operations; the action word distinguishes them. */
 export function changeSkillText(rows: readonly ChangeRow[]): string {
 	return changeText(rows);
 }
 
-/** `create_skill`: the path the file was written to. */
 export function createSkillText(path: string): string {
 	return `Actual Wrote Path: ${path}`;
 }
 
-/** `remove_skill`: the skill directory and the files that left with it. */
 export function removeSkillText(removed: RemovedSkill): string {
 	return [
 		`Removed folder: ${removed.path}`,
@@ -204,7 +174,6 @@ export function removeSkillText(removed: RemovedSkill): string {
 	].join("\n");
 }
 
-/** `rename_skill`: both sides of the move, for the directory and every file. */
 export function renameSkillText(moved: MovedSkill): string {
 	return [
 		`Moved path: ${moved.from} → ${moved.to}`,
@@ -213,7 +182,6 @@ export function renameSkillText(moved: MovedSkill): string {
 	].join("\n");
 }
 
-/** A related file that left or moved: one line naming the path. */
 export function removedFileText(path: string): string {
 	return `Removed: ${path}`;
 }
@@ -229,16 +197,10 @@ function listText(items: readonly ListedItem[], empty: string): string {
 	return items.map(itemLine).join("\n");
 }
 
-/** One listed object as a reader sees it: its display id, then its path. */
 function itemLine(item: ListedItem): string {
 	return `[${item.displayId}] ${item.path}`;
 }
 
-/**
- * A change's text: one action word per group, then the ids it applied to
- * without a separator, as the document states it. Groups keep the order their
- * first row appeared in.
- */
 function changeText(rows: readonly ChangeRow[]): string {
 	const groups = new Map<string, string[]>();
 	for (const row of rows) {

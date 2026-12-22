@@ -28,13 +28,14 @@
 | 参数 | 类型 | 必填 | 含义 |
 | --- | --- | --- | --- |
 | `id` | `string` | 是 | 技能 ID；带 `/{type}/{filename.ext}` 时预览相关文件 |
-| `section` | `string \| number \| (string \| number)[]` | 否 | 单项章节或章节列表，都支持两种形态：章节名、层级序号；省略则在展示文件统计的同时列出章节树 |
-| `subsectionVisibility` | `"hide" \| "tree" \| "expand"` | 否 | 控制选定章节的子章节展示方式，默认为 `"tree"` |
+| `section` | `string \| number \| (string \| number)[]` | 否 | 在扩展名为 `.md`（不区分大小写）的文件中选择章节；可以传入章节名、层级序号或列表，省略则列出章节树。其他文本文件忽略此参数并展示完整原文 |
+| `subsectionVisibility` | `"hide" \| "tree" \| "expand"` | 否 | 控制选定 Markdown 章节的子章节展示方式，默认为 `"tree"`；其他文本文件忽略此参数 |
 
-`section` 只需要输入章节名，不需要前缀 `#`。
+`section` 只需要输入 Markdown 文件中的章节名，不需要前缀 `#`。
 点明常见的适用范围章节，如 `When to Use`。
 
-`section` 省略或为空列表时，始终展示完整章节树，`subsectionVisibility` 不改变该输出。
+在 Markdown 文件中，`section` 省略或为空列表时展示完整章节树，`subsectionVisibility` 不改变该输出。
+其他文本文件忽略 `section` 和 `subsectionVisibility`，始终展示完整原文。
 
 ### 检索工具参数
 
@@ -90,7 +91,7 @@
 
 ### 预览工具输出
 
-展示看到的信息与章节：
+展示读取文件的信息和内容：
 
 ```text
 [{skill-id}] {/path/to/filename.ext}
@@ -99,7 +100,7 @@ Total Bytes: {m}
 Created At: {datetime}
 Updated At: {datetime}
 ======
-{sections}
+{fullTextOrSections}
 ======
 ```
 
@@ -107,7 +108,9 @@ Updated At: {datetime}
 来源行位于统计之前；阅读量计数见[预览工具样式]。
 空文件在来源行之后仍为空态 `Nothing to view`。
 
-`{sections}` 展示选定章节列表，每个单元的格式为：
+对扩展名不是 `.md`（不区分大小写）的文本文件，工具忽略 `section` 和 `subsectionVisibility`，在分隔符之间逐字显示完整原文；原文中的换行与行尾空格均保留，不会进行章节识别或输出章节选择警告。
+
+对扩展名为 `.md`（不区分大小写）的文件，`{fullTextOrSections}` 展示选定章节列表，每个单元的格式为：
 
 ```text
 {sectionTitle}
@@ -132,7 +135,7 @@ Updated At: {datetime}
 `{ordinal}` 是标题的**层级序号**（outline numbering，大纲编号）：一级标题（`#`）固定为 `0`；二级标题（`##`）为普通序号，从 `1` 起按源码顺序计数；三级标题（`###`）在父序号后追加 `.n`；四级标题（`####`）再追加一段 `.n`；依此类推。
 该编号与标题的物理行号无关，也不要求标题连续。
 
-存在多项选择时，匹配失败的项不会出现在 `{sections}` 中，而是在第二个分隔符后展示列表：
+在 Markdown 文件中存在多项选择时，匹配失败的项不会出现在选定章节中，而是在第二个分隔符后展示列表：
 
 ```text
 [WARN] Some section selections failed:

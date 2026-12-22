@@ -1,7 +1,3 @@
-/**
- * `preview_skill`: the section tree, the sections a selection reaches, the
- * selections that reach none, and every failure the read path can raise.
- */
 import { realpathSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -24,7 +20,6 @@ function toolFor(world: ReturnType<typeof makeWorld>) {
 	return definePreviewSkillTool(depsOf(world));
 }
 
-/** The source line a preview opens with: the resolved id and the absolute path. */
 function sourceLineOf(dir: string, displayId: string, file = "SKILL.md"): string {
 	return `[${displayId}] ${realpathSync(path.join(dir, file))}`;
 }
@@ -298,6 +293,26 @@ describe("preview_skill", () => {
 		expect(file).toContain("references");
 	});
 
+	it("shows all text from a non-Markdown related file and ignores section controls", () => {
+		const world = makeWorld();
+		const dir = writeSkill(world.globalSkills, "git");
+		const text = "## Parent\r\nParent body.\r\n\r\n### Child\r\nChild body.\r\n\r\n## Peer\r\nPeer body  ";
+		writeRef(dir, "references/notes.txt", text);
+
+		const outcome = toolFor(world).execute({
+			id: "git/references/notes.txt",
+			section: "Missing",
+			subsectionVisibility: "hide",
+		});
+
+		expect(outcome.content).toContain(`======\n${text}\n======`);
+		expect(outcome.content).not.toContain("[WARN]");
+		expect(outcome.details).toMatchObject({
+			outcome: "success",
+			data: { totalLines: 8, viewedLines: 8, issues: [] },
+		});
+	});
+
 	it("reads a section of a related file", () => {
 		const world = makeWorld();
 		const dir = writeSkill(world.globalSkills, "git");
@@ -567,7 +582,7 @@ describe("preview_skill", () => {
 		const visibility = tool.parameters.properties.subsectionVisibility;
 		expect(visibility).toMatchObject({
 			default: "tree",
-			description: expect.stringContaining("selected sections"),
+			description: expect.stringContaining("selected Markdown sections"),
 		});
 		expect(visibility.anyOf).toEqual([
 			expect.objectContaining({ type: "string", const: "hide" }),

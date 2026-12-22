@@ -1,12 +1,5 @@
-/**
- * `preview_skill`: a skill file's size and timestamps, and the sections of its
- * text.
- *
- * The file is read whole either way; `section` decides how much of it is
- * shown, never how much is read. Every selector stands on its own: the ones
- * that reach a heading are shown, and the ones that reach none are reported
- * beside them, so one bad selector never hides the rest.
- */
+/** Non-Markdown text ignores section controls and is shown in full. */
+import path from "node:path";
 import { Type } from "typebox";
 import type { SectionSelector } from "../failure/types";
 import { projectSections, selectSections, SUBSECTION_VISIBILITIES } from "../files/section";
@@ -26,14 +19,15 @@ export function definePreviewSkillTool(deps: ToolDeps) {
 		name: TOOL,
 		label: "Preview skill",
 		description:
-			"Show a skill file's size, line count, and timestamps, and read the sections of its text. " +
+			"Show a skill file's size, line count, and timestamps, and read its full text or selected Markdown sections. " +
 			"`id` is the skill's ID, or its ID with a related-file suffix. " +
+			"`section` and `subsectionVisibility` apply only to Markdown (.md) files; for other text files, both are ignored and the complete text is shown. " +
 			"`section` is a heading title without the leading `#`, the hierarchical ordinal a heading carries, or a list of them; " +
-			"omit it to list the file's section tree. " +
+			"omit it on a Markdown file to list the section tree. " +
 			"Every selector stands on its own: the sections that resolve are shown, and the ones that do not are reported beside them. " +
 			"The file is read whole; its content is returned in the tool result, and the call neither loads nor mounts the skill. " +
 			"Result: one line naming the resolved skill and the file's absolute path, then the statistics, " +
-			"then the sections or the section tree between separators, " +
+			"then the full text, selected sections, or the section tree between separators, " +
 			"and a warning list for the selections that reached no heading.",
 		parameters: Type.Object({
 			id: Type.String({
@@ -55,7 +49,7 @@ export function definePreviewSkillTool(deps: ToolDeps) {
 					{
 						description:
 							"The section to read: a heading title, the hierarchical ordinal a heading carries, or a list of them. " +
-							"Omit it to list the file's section tree.",
+							"Omit it on a Markdown file to list the section tree; ignored for other text files, which are shown in full.",
 					},
 				),
 			),
@@ -65,9 +59,9 @@ export function definePreviewSkillTool(deps: ToolDeps) {
 					{
 						default: SUBSECTION_VISIBILITIES.default,
 						description:
-							"Control the subsections of selected sections: hide omits them; " +
+							"Control the subsections of selected Markdown sections: hide omits them; " +
 							"tree lists all descendant headings; expand shows every descendant heading and body without ordinals. " +
-							"Ignored when section is omitted or an empty list.",
+							"Ignored for other text files or when section is omitted or an empty list.",
 					},
 				),
 			),
@@ -93,11 +87,14 @@ export function definePreviewSkillTool(deps: ToolDeps) {
 			if (!read.ok) {
 				return failureOutcome(TOOL, read.failure);
 			}
+			const markdown = isMarkdownFile(resolved.path);
 			const selection =
-				selectors === undefined
-					? undefined
-					: selectSections(read.sections, selectors);
-			const projection = projectSections(read.sections, selection, subsectionVisibility);
+				markdown && selectors !== undefined
+					? selectSections(read.sections, selectors)
+					: undefined;
+			const projection = markdown
+				? projectSections(read.sections, selection, subsectionVisibility)
+				: undefined;
 			return successOutcome(
 				previewSkillText({
 					source: { displayId: target.displayId, path: resolved.path },
@@ -105,7 +102,10 @@ export function definePreviewSkillTool(deps: ToolDeps) {
 					totalBytes: read.bytes,
 					createdAt: read.createdAt.toISOString(),
 					updatedAt: read.updatedAt.toISOString(),
-					content: previewContent(projection),
+					content:
+						projection === undefined
+							? { mode: "raw", text: read.text }
+							: previewContent(projection),
 					issues:
 						selection === undefined
 							? []
@@ -113,7 +113,7 @@ export function definePreviewSkillTool(deps: ToolDeps) {
 				}),
 				buildPreviewSkillPayload({
 					totalLines: read.lines,
-					viewedLines: projection.viewedLines,
+					viewedLines: projection?.viewedLines ?? read.lines,
 					issues: selection === undefined ? [] : selection.issues,
 				}),
 			);
@@ -134,11 +134,7 @@ function subsectionVisibilityOf(value: unknown): SubsectionVisibility {
 	);
 }
 
-/**
- * The selectors a `section` argument names. None means the caller wants the
- * tree. An argument the schema forbids throws: reading it as a request for the
- * tree would answer a question nobody asked.
- */
+/** Reject malformed selectors instead of treating them as an omitted section. */
 function sectionSelectors(value: unknown): readonly SectionSelector[] | undefined {
 	if (value === undefined) {
 		return undefined;
@@ -162,12 +158,14 @@ function selectorOf(value: unknown): SectionSelector {
 	);
 }
 
-/** Whether a string is a hierarchical ordinal: digits and dots, such as 0, 1, or 2.1. */
 function isOrdinal(value: string): boolean {
 	return /^\d+(?:\.\d+)*$/.test(value);
 }
 
-/** The projection as the model channel states it. */
+function isMarkdownFile(filePath: string): boolean {
+	return path.extname(filePath).toLowerCase() === ".md";
+}
+
 function previewContent(projection: SectionProjection): PreviewContent {
 	if (projection.mode === "tree") {
 		return { mode: "tree", tree: projection.headings };
