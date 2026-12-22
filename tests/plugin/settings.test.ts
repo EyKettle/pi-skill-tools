@@ -68,7 +68,7 @@ describe("resolveConfig", () => {
 		{ label: "missing", value: undefined, expected: true },
 	] as const)("validates the skill-tree switch: $label", ({ value, expected }) => {
 		const i = input();
-		write(globalFile(i), { skills: { skillTree: { enabled: value } } });
+		write(globalFile(i), { skillTool: { skillTree: { enabled: value } } });
 		expect(resolveConfig(i).skillTreeEnabled).toBe(expected);
 	});
 
@@ -76,67 +76,67 @@ describe("resolveConfig", () => {
 		{
 			label: "project disables",
 			agent: true,
-			project: { skills: { skillTree: { enabled: false } } },
+			project: { skillTool: { skillTree: { enabled: false } } },
 			expected: false,
 		},
 		{
 			label: "project enables",
 			agent: false,
-			project: { skills: { skillTree: { enabled: true } } },
+			project: { skillTool: { skillTree: { enabled: true } } },
 			expected: true,
 		},
 		{
 			label: "project supplies a missing agent value",
 			agent: undefined,
-			project: { skills: { skillTree: { enabled: false } } },
+			project: { skillTool: { skillTree: { enabled: false } } },
 			expected: false,
 		},
 		{
 			label: "project overrides an invalid agent value",
 			agent: "false",
-			project: { skills: { skillTree: { enabled: false } } },
+			project: { skillTool: { skillTree: { enabled: false } } },
 			expected: false,
 		},
 		{
 			label: "project omits enabled",
 			agent: false,
-			project: { skills: { skillTree: {} } },
+			project: { skillTool: { skillTree: {} } },
 			expected: false,
 		},
 		{
 			label: "project changes another section",
 			agent: false,
-			project: { skills: { history: { enabled: false } } },
+			project: { skillTool: { history: { enabled: false } } },
 			expected: false,
 		},
 		{
 			label: "project enabled is a string",
 			agent: false,
-			project: { skills: { skillTree: { enabled: "false" } } },
+			project: { skillTool: { skillTree: { enabled: "false" } } },
 			expected: true,
 		},
 		{
 			label: "project enabled is null",
 			agent: false,
-			project: { skills: { skillTree: { enabled: null } } },
+			project: { skillTool: { skillTree: { enabled: null } } },
 			expected: true,
 		},
 		{
 			label: "project skillTree is null",
 			agent: false,
-			project: { skills: { skillTree: null } },
+			project: { skillTool: { skillTree: null } },
 			expected: false,
 		},
 		{
 			label: "project skillTree is an array",
 			agent: false,
-			project: { skills: { skillTree: [false] } },
+			project: { skillTool: { skillTree: [false] } },
 			expected: false,
 		},
 		{
 			label: "project skills is not an object",
 			agent: false,
-			project: { skills: false },
+			project: { skillTool: false },
 			expected: false,
 		},
 		{
@@ -160,7 +160,7 @@ describe("resolveConfig", () => {
 	] as const)("merges the skill-tree switch: $label", ({ agent, project, expected }) => {
 		const i = input();
 		if (agent !== undefined) {
-			write(globalFile(i), { skills: { skillTree: { enabled: agent } } });
+			write(globalFile(i), { skillTool: { skillTree: { enabled: agent } } });
 		}
 		if (project !== undefined) write(projectFile(i), project);
 		expect(resolveConfig(i).skillTreeEnabled).toBe(expected);
@@ -168,21 +168,21 @@ describe("resolveConfig", () => {
 
 	it("inherits the agent skill-tree switch when the project file cannot be read", () => {
 		const i = input();
-		write(globalFile(i), { skills: { skillTree: { enabled: false } } });
+		write(globalFile(i), { skillTool: { skillTree: { enabled: false } } });
 		mkdirSync(projectFile(i), { recursive: true });
 		expect(resolveConfig(i).skillTreeEnabled).toBe(false);
 	});
 
 	it("reads the history switch", () => {
 		const i = input();
-		write(globalFile(i), { skills: { history: { enabled: false } } });
+		write(globalFile(i), { skillTool: { history: { enabled: false } } });
 		expect(resolveConfig(i).historyEnabled).toBe(false);
 	});
 
 	it("reads disable, the default location, and the extra paths", () => {
 		const i = input();
 		write(globalFile(i), {
-			skills: {
+			skillTool: {
 				registry: {
 					disable: ["package", "temp"],
 					default: "extra",
@@ -209,13 +209,13 @@ describe("resolveConfig", () => {
 	it("lets the project file win over the agent file", () => {
 		const i = input();
 		write(globalFile(i), {
-			skills: {
+			skillTool: {
 				history: { enabled: false },
 				registry: { default: "global", disable: ["package"] },
 			},
 		});
 		write(projectFile(i), {
-			skills: {
+			skillTool: {
 				history: { enabled: true },
 				registry: { default: "project", disable: ["temp"] },
 			},
@@ -231,7 +231,7 @@ describe("resolveConfig", () => {
 	it("takes the default for a value of the wrong type", () => {
 		const i = input();
 		write(globalFile(i), {
-			skills: {
+			skillTool: {
 				history: { enabled: "no" },
 				registry: {
 					disable: "package",
@@ -253,7 +253,7 @@ describe("resolveConfig", () => {
 	it("drops a configured path that does not name a writable pair", () => {
 		const i = input();
 		write(globalFile(i), {
-			skills: {
+			skillTool: {
 				registry: {
 					paths: {
 						good: { writable: true, path: "/x" },
@@ -281,7 +281,7 @@ describe("resolveConfig", () => {
 
 	it("takes the default for an empty default location", () => {
 		const i = input();
-		write(globalFile(i), { skills: { registry: { default: "" } } });
+		write(globalFile(i), { skillTool: { registry: { default: "" } } });
 		expect(resolveConfig(i).defaultLocation).toBe("global");
 	});
 });
@@ -294,9 +294,9 @@ describe("readSettings", () => {
 
 	it("returns the parsed object for a real file", () => {
 		const i = input();
-		write(globalFile(i), { skills: { history: { enabled: false } } });
+		write(globalFile(i), { skillTool: { history: { enabled: false } } });
 		expect(readSettings(globalFile(i))).toEqual({
-			skills: { history: { enabled: false } },
+			skillTool: { history: { enabled: false } },
 		});
 	});
 });

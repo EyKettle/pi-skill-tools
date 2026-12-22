@@ -8,6 +8,7 @@
  * tools with their cards, the four commands, the status bar, and the mount
  * segment.
  */
+import { homedir } from "node:os";
 import type {
 	ExtensionAPI,
 	ExtensionContext,
@@ -85,6 +86,7 @@ export interface CopyStore {
 /** Test seams: production supplies neither, and both defaults are lazy. */
 export interface PluginSeams {
 	readonly host?: PluginHost;
+	readonly homeDir?: string;
 	readonly sessionState?: CopyStore;
 }
 
@@ -127,12 +129,12 @@ async function initializePlugin(
 	let config: ResolvedConfig = resolveConfig({ agentDir, cwd, configDirName });
 	const skillTreeEnabled = config.skillTreeEnabled;
 	const guidance = skillTreeEnabled ? GUIDANCE_TEXT : PREVIEW_GUIDANCE_TEXT;
-	let index: Index = buildSnapshot(config, agentDir, cwd);
+	let index: Index = buildSnapshot(config, agentDir, cwd, seams.homeDir ?? homedir());
 
 	function refreshIndex(at?: string): Index {
 		if (at !== undefined) cwd = at;
 		config = resolveConfig({ agentDir, cwd, configDirName });
-		index = buildSnapshot(config, agentDir, cwd);
+		index = buildSnapshot(config, agentDir, cwd, seams.homeDir ?? homedir());
 		return index;
 	}
 
@@ -377,10 +379,12 @@ function buildSnapshot(
 	config: ResolvedConfig,
 	agentDir: string,
 	cwd: string,
+	homeDir?: string,
 ): Index {
 	return buildIndex({
 		agentDir,
 		cwd,
+		homeDir,
 		registry: { disable: config.disable, paths: config.paths },
 	});
 }

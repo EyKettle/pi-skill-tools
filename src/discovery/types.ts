@@ -70,5 +70,7 @@ export interface DiscoveryConfig {
 export interface IndexInput {
 	readonly agentDir: string;
 	readonly cwd: string;
+	/** Test seam; production defaults to the operating-system home directory. */
+	readonly homeDir?: string;
 	readonly registry?: DiscoveryConfig;
 }

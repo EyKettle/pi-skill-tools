@@ -125,7 +125,7 @@ describe("createSkill", () => {
 		expect(failure.code).toBe("ID_LOCATION_UNKNOWN");
 		expect(failure.evidence).toEqual({
 			kind: "locations",
-			locations: ["global", "project", "package", "temp"],
+			locations: ["global", "project", "package", "temp", "general"],
 			disabled: [],
 		});
 	});

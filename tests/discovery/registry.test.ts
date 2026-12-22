@@ -55,7 +55,7 @@ function writeSingleFile(
 }
 
 function input(overrides: Partial<IndexInput> & { agentDir: string; cwd: string }) {
-	return overrides;
+	return { homeDir: join(overrides.agentDir, ".."), ...overrides };
 }
 
 describe("buildIndex", () => {
@@ -77,10 +77,11 @@ describe("buildIndex", () => {
 			"project",
 			"package",
 			"temp",
+			"general",
 		]);
 		expect(index.locations[0]).toEqual({
 			id: "global",
-			roots: [join(agentDir, "skills")],
+			roots: [join(agentDir, "skills"), join(root, ".agents", "skills")],
 			writable: true,
 			layout: "direct",
 		});
@@ -105,6 +106,86 @@ describe("buildIndex", () => {
 			writable: false,
 			layout: "units",
 		});
+	});
+
+	it("indexes the conventional agent and general skill roots", () => {
+		const root = tempDir("discovery-home-roots-");
+		const agentDir = join(root, ".pi", "agent");
+		const cwd = join(root, "project");
+		writeSkill(join(root, ".agents", "skills"), "hidden-home");
+		writeSkill(join(root, ".agents", "skills"), "shared");
+		writeSkill(join(agentDir, "skills"), "shared");
+		writeSkill(join(root, "agents", "skills"), "general-home");
+
+		const index = buildIndex(input({ agentDir, cwd, homeDir: root }));
+
+		expect(index.entries.map((entry) => entry.id)).toContain("global:hidden-home");
+		expect(index.entries.map((entry) => entry.id)).toContain("general:general-home");
+		expect(index.entries.find((entry) => entry.name === "shared")?.filePath).toBe(
+			join(agentDir, "skills", "shared", "SKILL.md"),
+		);
+		expect(index.locations.find((location) => location.id === "global")?.roots).toEqual([
+			join(agentDir, "skills"),
+			join(root, ".agents", "skills"),
+		]);
+		expect(index.locations.find((location) => location.id === "general")?.roots).toEqual([
+			join(root, "agents", "skills"),
+		]);
+	});
+
+	it("expands home and glob patterns into sorted, unique configured roots", () => {
+		const root = tempDir("discovery-glob-roots-");
+		const agentDir = join(root, "agent");
+		const cwd = join(root, "project");
+		writeSkill(join(root, "shared-a", "skills"), "from-a");
+		writeSkill(join(root, "shared-b", "skills"), "from-b");
+		writeSkill(join(root, "shared-b", "skills"), "wildcard");
+		const pattern = "~/shared-?/skills";
+
+		const index = buildIndex(input({
+			agentDir,
+			cwd,
+			homeDir: root,
+			registry: {
+				paths: {
+					custom: { writable: false, path: pattern },
+					star: { writable: false, path: "~/shared-*/skills" },
+				},
+			},
+		}));
+
+		expect(index.locations.find((location) => location.id === "custom")?.roots).toEqual([
+			join(root, "shared-a", "skills"),
+			join(root, "shared-b", "skills"),
+		]);
+		expect(index.entries.map((entry) => entry.id)).toContain("custom:from-a");
+		expect(index.entries.map((entry) => entry.id)).toContain("custom:from-b");
+		expect(index.locations.find((location) => location.id === "star")?.roots).toEqual([
+			join(root, "shared-a", "skills"),
+			join(root, "shared-b", "skills"),
+		]);
+	});
+
+	it("uses recursive globstar paths and skips unmatched configured roots", () => {
+		const root = tempDir("discovery-globstar-");
+		const agentDir = join(root, "agent");
+		const cwd = join(root, "project");
+		writeSkill(join(root, "deep", "nest", "skills"), "deep-skill");
+
+		const index = buildIndex(input({
+			agentDir,
+			cwd,
+			homeDir: root,
+			registry: {
+				paths: {
+					deep: { writable: false, path: "~/deep/**/skills" },
+					missing: { writable: false, path: "~/absent-*/skills" },
+				},
+			},
+		}));
+
+		expect(index.entries.map((entry) => entry.id)).toContain("deep:deep-skill");
+		expect(index.locations.find((location) => location.id === "missing")?.roots).toEqual([]);
 	});
 
 	it("indexes a project's single-file skill", () => {
@@ -164,6 +245,7 @@ describe("buildIndex", () => {
 			"project",
 			"package",
 			"temp",
+			"general",
 			"alpha",
 			"zeta",
 		]);
@@ -287,12 +369,14 @@ describe("buildIndex", () => {
 			"project",
 			"package",
 			"temp",
+			"general",
 		]);
 		expect(index.locations.map((location) => location.disabled)).toEqual([
 			true,
 			undefined,
 			true,
 			true,
+			undefined,
 		]);
 		expect(index.entries.map((entry) => entry.id)).toEqual(["project:beta"]);
 	});
@@ -313,7 +397,10 @@ describe("buildIndex", () => {
 		expect(
 			index.locations.filter((location) => location.id === "global"),
 		).toHaveLength(1);
-		expect(index.locations[0].roots).toEqual([join(root, "agent", "skills")]);
+		expect(index.locations[0].roots).toEqual([
+			join(root, "agent", "skills"),
+			join(root, ".agents", "skills"),
+		]);
 		expect(index.entries).toEqual([]);
 	});
 
@@ -352,7 +439,7 @@ describe("buildIndex", () => {
 			input({ agentDir: join(root, "agent"), cwd: join(root, "project") }),
 		);
 		expect(index.entries).toEqual([]);
-		expect(index.locations).toHaveLength(4);
+		expect(index.locations).toHaveLength(5);
 	});
 
 	it("attaches frontmatter and fails closed to {} on a malformed block", () => {
@@ -432,11 +519,11 @@ describe("buildIndex", () => {
 describe("resolveLocations", () => {
 	it("reports a configured id that collides with a built-in", () => {
 		const root = tempDir("discovery-issue-reserved-");
-		const resolved = resolveLocations({
+		const resolved = resolveLocations(input({
 			agentDir: join(root, "agent"),
 			cwd: join(root, "project"),
 			registry: { paths: { global: { writable: true, path: join(root, "x") } } },
-		});
+		}));
 
 		expect(resolved.issues).toEqual([{ id: "global", reason: "reserved" }]);
 		expect(resolved.locations.map((location) => location.id)).toEqual([
@@ -444,19 +531,23 @@ describe("resolveLocations", () => {
 			"project",
 			"package",
 			"temp",
+			"general",
 		]);
-		expect(resolved.locations[0].roots).toEqual([join(root, "agent", "skills")]);
+		expect(resolved.locations[0].roots).toEqual([
+			join(root, "agent", "skills"),
+			join(root, ".agents", "skills"),
+		]);
 	});
 
 	it("reports a configured id that cannot be spelled in an ID", () => {
 		const root = tempDir("discovery-issue-invalid-");
-		const resolved = resolveLocations({
+		const resolved = resolveLocations(input({
 			agentDir: join(root, "agent"),
 			cwd: join(root, "project"),
 			registry: {
 				paths: { "Bad_Id": { writable: true, path: join(root, "bad") } },
 			},
-		});
+		}));
 
 		expect(resolved.issues).toEqual([{ id: "Bad_Id", reason: "invalid" }]);
 		expect(resolved.locations.map((location) => location.id)).toEqual([
@@ -464,12 +555,13 @@ describe("resolveLocations", () => {
 			"project",
 			"package",
 			"temp",
+			"general",
 		]);
 	});
 
 	it("reports every dropped path while keeping the valid ones", () => {
 		const root = tempDir("discovery-issue-mixed-");
-		const resolved = resolveLocations({
+		const resolved = resolveLocations(input({
 			agentDir: join(root, "agent"),
 			cwd: join(root, "project"),
 			registry: {
@@ -479,7 +571,7 @@ describe("resolveLocations", () => {
 					"No_Good": { writable: false, path: join(root, "n") },
 				},
 			},
-		});
+		}));
 
 		expect(resolved.issues).toEqual([
 			{ id: "No_Good", reason: "invalid" },
@@ -490,6 +582,7 @@ describe("resolveLocations", () => {
 			"project",
 			"package",
 			"temp",
+			"general",
 			"zeta",
 		]);
 	});
@@ -498,14 +591,14 @@ describe("resolveLocations", () => {
 		const root = tempDir("discovery-disabled-extra-");
 		const extra = join(root, "extra");
 		writeSkill(extra, "gamma");
-		const index = buildIndex({
+		const index = buildIndex(input({
 			agentDir: join(root, "agent"),
 			cwd: join(root, "project"),
 			registry: {
 				disable: ["extra"],
 				paths: { extra: { writable: true, path: extra } },
 			},
-		});
+		}));
 
 		expect(index.locations.at(-1)).toEqual({
 			id: "extra",
@@ -521,7 +614,7 @@ describe("resolveLocations", () => {
 		const root = tempDir("discovery-issue-index-");
 		const extra = join(root, "extra");
 		writeSkill(extra, "gamma");
-		const index = buildIndex({
+		const index = buildIndex(input({
 			agentDir: join(root, "agent"),
 			cwd: join(root, "project"),
 			registry: {
@@ -530,7 +623,7 @@ describe("resolveLocations", () => {
 					global: { writable: true, path: join(root, "impostor") },
 				},
 			},
-		});
+		}));
 
 		expect(index.entries.map((entry) => entry.id)).toEqual(["extra:gamma"]);
 		expect(index.locations.at(-1)?.id).toBe("extra");

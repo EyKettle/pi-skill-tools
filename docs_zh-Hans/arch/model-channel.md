@@ -18,7 +18,7 @@
 
 | 工具 | 参数 | 类型 | 必填 | 含义 |
 | --- | --- | --- | --- | --- |
-| `list_skills` | `location` | `global` \| `project` \| `package` \| `temp` \| 自定义发现路径 | 否 | 只清点该位置；省略为全部发现路径 |
+| `list_skills` | `location` | `global` \| `general` \| `project` \| `package` \| `temp` \| 自定义发现路径 | 否 | 只清点该位置；省略为全部发现路径 |
 | | `detail` | `boolean` | 否 | 每条附上该技能的 description |
 | `list_skill_tags` | `location` | 同上 | 否 | 同上 |
 | `list_skill_files` | `id` | `string` | 是 | 技能 ID，忽略后缀 `/{type}/{filename.ext}` |

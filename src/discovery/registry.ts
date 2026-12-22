@@ -7,7 +7,8 @@
  * A bad directory, an unreadable file, or a malformed block degrades to a
  * skipped skill or empty frontmatter — building the index never throws.
  */
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { globSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { homedir } from "node:os";
 import path from "node:path";
 import { getByPath, parseFrontmatterBlock } from "./frontmatter";
 import { formatSkillId, isSkillName } from "./skill-id";
@@ -103,7 +104,10 @@ export function resolveLocations(input: IndexInput): ResolvedLocations {
 	const declared: RegistryLocation[] = [
 		{
 			id: "global",
-			roots: [path.join(input.agentDir, "skills")],
+			roots: [
+				path.join(input.agentDir, "skills"),
+				path.join(input.homeDir ?? homedir(), ".agents", "skills"),
+			],
 			writable: true,
 			layout: "direct",
 		},
@@ -128,6 +132,12 @@ export function resolveLocations(input: IndexInput): ResolvedLocations {
 			writable: false,
 			layout: "units",
 		},
+		{
+			id: "general",
+			roots: [path.join(input.homeDir ?? homedir(), "agents", "skills")],
+			writable: true,
+			layout: "direct",
+		},
 	];
 	// A configured path never redefines a built-in id, disabled or not.
 	const reserved = new Set(declared.map((location) => location.id));
@@ -143,7 +153,12 @@ export function resolveLocations(input: IndexInput): ResolvedLocations {
 			issues.push({ id, reason: "reserved" });
 			continue;
 		}
-		extras.push({ id, roots: [entry.path], writable: entry.writable, layout: "direct" });
+		extras.push({
+			id,
+			roots: expandRoots(entry.path, input.homeDir ?? homedir()),
+			writable: entry.writable,
+			layout: "direct",
+		});
 	}
 
 	const locations = [...declared, ...sortById(extras)].map((location) =>
@@ -151,6 +166,28 @@ export function resolveLocations(input: IndexInput): ResolvedLocations {
 	);
 
 	return { locations, issues: sortById(issues) };
+}
+
+function expandRoots(rawPath: string, homeDir: string): string[] {
+	const expanded = rawPath === "~"
+		? homeDir
+		: rawPath.startsWith("~/")
+			? path.join(homeDir, rawPath.slice(2))
+			: rawPath;
+	try {
+		return Array.from(new Set(globSync(expanded).filter(isDirectory))).sort();
+	} catch {
+		// A malformed pattern or unreadable tree contributes no discovery root.
+		return [];
+	}
+}
+
+function isDirectory(directory: string): boolean {
+	try {
+		return statSync(directory).isDirectory();
+	} catch {
+		return false;
+	}
 }
 
 function sortById<T extends { readonly id: string }>(items: T[]): T[] {

@@ -17,16 +17,17 @@
 > [!IMPORTANT]
 > 暂时不兼容完整的 Pi 原生发现路径
 
-内置四种发现路径：
+内置五种发现路径：
 
 | 标识符 | 路径 |
 | --- | --- |
-| `global` | `{agent_dir}/skills` |
+| `global` | `{agent_dir}/skills`、`~/.agents/skills`（按顺序扫描） |
+| `general` | `~/agents/skills` |
 | `project` | `{cwd}/.pi/skills` |
 | `package` | `{agent_dir}/npm/node_modules/{pkg}` / `{cwd}/.pi/npm/node_modules/{pkg}` 中符合发现模式的路径 |
 | `temp` | `{agent_dir}/extensions/{ext}` 中符合发现模式的路径 |
 
-`package` 的两个根持有同名技能时，`{agent_dir}` 根优先。
+内置发现位置中，`global` 的 `{agent_dir}/skills` 优先于 `~/.agents/skills`；同名技能由先扫描到的位置胜出。`general` 用于用户 home 下的 `~/agents/skills`，可用 `general:<name>` 明确寻址。
 
 ### 发现模式
 
@@ -42,12 +43,12 @@
 模式 2 与模式 3 同[技能路径兼容性](#技能路径兼容性)的定义。
 
 > [!NOTE]
-> `global` 与 `project` 没有指定发现路径为子路径，二者的发现路径即表中路径本身。
+> `global`、`project` 与 `general` 没有指定发现路径为子路径，三者的发现路径即表中路径本身。
 
 ### 禁用特定发现路径
 
 通过 [`skillTool.registry.disable`] 可手动禁用的特定发现路径。
-该配置项的值为已注册发现路径的标识符（包含上述四种）。
+该配置项的值为已注册发现路径的标识符（包含上述五种）。
 
 被该配置项禁用的位置视为未注册：
 

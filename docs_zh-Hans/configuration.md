@@ -20,7 +20,7 @@
 | `skillTool.history.enabled` | `boolean` | `true` | [历史回溯功能]总开关 |
 | `skillTool.registry.disable` | `string[]` | `[]` | [关闭指定技能发现路径] |
 | `skillTool.registry.default` | `string` | `"global"` | 创建技能时的默认写入路径 |
-| `skillTool.registry.paths` | `Record<string, { writable: boolean; path: string }>` | `{}` | 注册额外的技能发现路径 |
+| `skillTool.registry.paths` | `Record<string, { writable: boolean; path: string }>` | `{}` | 注册额外的技能发现路径；路径支持 home 简写与 glob 模式 |
 | `skillTool.skillTree.enabled` | `boolean` | `true` | 技能加载树总开关 |
 
 示例配置文件：
@@ -40,11 +40,11 @@
       "paths": {
         "extra": {
           "writable": true,
-          "path": "/path/to/skill/folder"
+          "path": "~/shared-skill-roots/*/skills"
         },
         "borrow": {
           "writable": false,
-          "path": "/path/to/another/folder"
+          "path": "~/read-only-skills"
         }
       }
     }
@@ -54,7 +54,12 @@
 
 ## 配置读取与生效
 
-两份文件按表中的配置项合并，项目文件覆盖用户文件的同一配置项。
+内置发现位置与其默认根目录见[发现路径](architecture.md#发现路径)。
+额外位置的 ID 使用小写字母、数字和连字符；配置路径展开后只保留存在且可访问的目录。
+
+`skillTool.registry.paths.<id>.path` 支持开头的 `~` 或 `~/` home 展开，以及 `*`（单层任意字符）、`?`（单字符）和 `**`（递归层级）通配符。
+匹配到的目录按路径排序、去重后作为直接技能根目录扫描；零匹配或无效模式产生空根目录，不阻止插件初始化。
+
 未提供的配置项沿用另一份文件；文件缺失、不可读取或不能解析为 JSON 对象时，视为未提供配置。
 加载树总开关只接受布尔值，合并后的值类型不符时使用表中的默认值。
 

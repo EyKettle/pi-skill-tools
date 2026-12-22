@@ -107,6 +107,7 @@ async function definitions(): Promise<Map<string, Definition>> {
 	};
 	await createPlugin(pi as never, {
 		host: hostFor(agentDir),
+		homeDir: agentDir,
 		sessionState: emptyStore(),
 	});
 	await handlers.get("session_start")!({ type: "session_start" }, sessionContext(agentDir));
@@ -241,6 +242,7 @@ describe("the guidance", () => {
 		};
 		await createPlugin(pi as never, {
 			host: hostFor(agentDir),
+		homeDir: agentDir,
 			sessionState: emptyStore(),
 		});
 		await handlers.get("session_start")!({ type: "session_start" }, sessionContext(agentDir));

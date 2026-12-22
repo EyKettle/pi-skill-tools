@@ -174,12 +174,13 @@ async function installed(enabled?: boolean, useDefaultStore = false) {
 	if (enabled !== undefined) {
 		writeFileSync(
 			path.join(agentDir, "settings.json"),
-			JSON.stringify({ skills: { skillTree: { enabled } } }),
+			JSON.stringify({ skillTool: { skillTree: { enabled } } }),
 		);
 	}
 	const { pi, world: w } = world();
 	await createPlugin(pi as never, {
 		host: hostFor(agentDir),
+		homeDir: agentDir,
 		...(useDefaultStore ? {} : { sessionState: emptyStore() }),
 	});
 	await w.handlers.get("session_start")!({ type: "session_start" }, contextFor(agentDir, w));
@@ -190,7 +191,7 @@ describe("createPlugin", () => {
 	it("waits for a session context before registering entry points or opening storage", async () => {
 		const agentDir = tempAgentDir();
 		const { pi, world: w } = world();
-		await createPlugin(pi as never, { host: hostFor(agentDir) });
+		await createPlugin(pi as never, { host: hostFor(agentDir), homeDir: agentDir });
 
 		expect(w.tools).toEqual([]);
 		expect(w.commands).toEqual([]);
@@ -209,14 +210,14 @@ describe("createPlugin", () => {
 		mkdirSync(path.join(projectDir, ".pi"));
 		writeFileSync(
 			path.join(agentDir, "settings.json"),
-			JSON.stringify({ skills: { skillTree: { enabled: !enabled } } }),
+			JSON.stringify({ skillTool: { skillTree: { enabled: !enabled } } }),
 		);
 		writeFileSync(
 			path.join(projectDir, ".pi", "settings.json"),
-			JSON.stringify({ skills: { skillTree: { enabled } } }),
+			JSON.stringify({ skillTool: { skillTree: { enabled } } }),
 		);
 		const { pi, world: w } = world();
-		await createPlugin(pi as never, { host: hostFor(agentDir) });
+		await createPlugin(pi as never, { host: hostFor(agentDir), homeDir: agentDir });
 		const ctx = contextFor(projectDir, w);
 		await w.handlers.get("session_start")!({ type: "session_start" }, ctx);
 		const options = { appendSystemPrompt: "host text" };
@@ -365,7 +366,7 @@ describe("createPlugin", () => {
 
 		writeFileSync(
 			path.join(agentDir, "settings.json"),
-			JSON.stringify({ skills: { skillTree: { enabled: !enabled } } }),
+			JSON.stringify({ skillTool: { skillTree: { enabled: !enabled } } }),
 		);
 		await w.handlers.get("session_start")!({ type: "session_start" }, ctx);
 		await w.handlers.get("session_tree")!({ type: "session_tree" }, ctx);

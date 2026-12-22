@@ -83,7 +83,7 @@ export function writeRef(
 
 /** The world's index, built the way the plugin builds it. */
 export function indexOf(world: World): Index {
-	return buildIndex({ agentDir: world.agentDir, cwd: world.cwd });
+	return buildIndex({ agentDir: world.agentDir, cwd: world.cwd, homeDir: world.root });
 }
 
 /** Management ports over the world, with the real walk and containment. */
