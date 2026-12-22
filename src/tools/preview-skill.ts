@@ -19,16 +19,9 @@ export function definePreviewSkillTool(deps: ToolDeps) {
 		name: TOOL,
 		label: "Preview skill",
 		description:
-			"Show a skill file's size, line count, and timestamps, and read its full text or selected Markdown sections. " +
-			"`id` is the skill's ID, or its ID with a related-file suffix. " +
-			"`section` and `subsectionVisibility` apply only to Markdown (.md) files; for other text files, both are ignored and the complete text is shown. " +
-			"`section` is a heading title without the leading `#`, the hierarchical ordinal a heading carries, or a list of them; " +
-			"omit it on a Markdown file to list the section tree. " +
-			"Every selector stands on its own: the sections that resolve are shown, and the ones that do not are reported beside them. " +
-			"The file is read whole; its content is returned in the tool result, and the call neither loads nor mounts the skill. " +
-			"Result: one line naming the resolved skill and the file's absolute path, then the statistics, " +
-			"then the full text, selected sections, or the section tree between separators, " +
-			"and a warning list for the selections that reached no heading.",
+			"Show a skill file's size, line count, timestamps, and content. " +
+			"`section` and `subsectionVisibility` apply only to Markdown (.md) files; other text files ignore both and show their complete text. " +
+			"The file is read whole; content is returned in the tool result, and the call neither loads nor mounts the skill.",
 		parameters: Type.Object({
 			id: Type.String({
 				description: "The skill's ID, or its ID with a related-file suffix.",
@@ -37,19 +30,22 @@ export function definePreviewSkillTool(deps: ToolDeps) {
 				Type.Union(
 					[
 						Type.String({
-							description: "A heading title, without the leading `#`.",
+							description: "A heading title.",
 						}),
 						Type.String({
-							description: "The hierarchical ordinal a heading carries: 0, 1, 2.1, …",
+							description: "A heading ordinal from the tree: 0, 1, 2.1, …",
 						}),
 						Type.Array(Type.Union([Type.String(), Type.String()]), {
-							description: "One or more sections: heading titles and hierarchical ordinals.",
+							description: "One or more sections.",
 						}),
 					],
 					{
 						description:
-							"The section to read: a heading title, the hierarchical ordinal a heading carries, or a list of them. " +
-							"Omit it on a Markdown file to list the section tree; ignored for other text files, which are shown in full.",
+							"The Markdown section to read, or a list of them. " +
+							"For the whole file, pass `\"0\"` (the top-level heading) with `subsectionVisibility: \"expand\"`; do not list every heading. " +
+							"Otherwise pass a heading title without the leading `#`, or an ordinal from the section tree. " +
+							"Omit to list the section tree. " +
+							"Each selector resolves on its own: resolved sections are shown, and unresolved ones are reported beside them.",
 					},
 				),
 			),
@@ -59,9 +55,9 @@ export function definePreviewSkillTool(deps: ToolDeps) {
 					{
 						default: SUBSECTION_VISIBILITIES.default,
 						description:
-							"Control the subsections of selected Markdown sections: hide omits them; " +
-							"tree lists all descendant headings; expand shows every descendant heading and body without ordinals. " +
-							"Ignored for other text files or when section is omitted or an empty list.",
+							"Subsections of the selected Markdown sections: `hide` omits them, `tree` lists their headings, " +
+							"`expand` shows their headings and bodies. Defaults to `tree`. " +
+							"Ignored when `section` is omitted or empty.",
 					},
 				),
 			),

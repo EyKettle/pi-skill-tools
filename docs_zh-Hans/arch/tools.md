@@ -74,6 +74,7 @@
 对扩展名为 `.md`（不区分大小写）的文件，可以选定多个章节，工具会按正文中的位置关系展示选定的章节。
 章节可用标题名或层级序号指定；层级序号（outline numbering）为：一级标题 0，二级标题从 1 起，三级及更深在父序号后追加 `.n`。
 不选定 Markdown 章节，`preview_skill` 会展示技能的章节树以便后续浏览。
+读取整篇 Markdown 文件时，传 `section` 为 `"0"` 并令 `subsectionVisibility` 为 `"expand"`，无需逐条列出标题。
 其他文本文件会忽略 `section` 和 `subsectionVisibility`，始终展示完整原文。
 
 该工具不会加载技能，信息仅展示在工具输出中。

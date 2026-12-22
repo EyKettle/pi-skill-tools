@@ -29,12 +29,13 @@
 | --- | --- | --- | --- |
 | `id` | `string` | 是 | 技能 ID；带 `/{type}/{filename.ext}` 时预览相关文件 |
 | `section` | `string \| number \| (string \| number)[]` | 否 | 在扩展名为 `.md`（不区分大小写）的文件中选择章节；可以传入章节名、层级序号或列表，省略则列出章节树。其他文本文件忽略此参数并展示完整原文 |
-| `subsectionVisibility` | `"hide" \| "tree" \| "expand"` | 否 | 控制选定 Markdown 章节的子章节展示方式，默认为 `"tree"`；其他文本文件忽略此参数 |
+| `subsectionVisibility` | `"hide" \| "tree" \| "expand"` | 否 | 控制选定 Markdown 章节的子章节展示方式，默认为 `"tree"`；与 `section: "0"` 组合时 `expand` 展示整篇文件。其他文本文件忽略此参数 |
 
 `section` 只需要输入 Markdown 文件中的章节名，不需要前缀 `#`。
 点明常见的适用范围章节，如 `When to Use`。
 
 在 Markdown 文件中，`section` 省略或为空列表时展示完整章节树，`subsectionVisibility` 不改变该输出。
+读取整篇 Markdown 文件时，传 `section` 为 `"0"`（一级标题）并令 `subsectionVisibility` 为 `"expand"`，无需逐条列出标题。
 其他文本文件忽略 `section` 和 `subsectionVisibility`，始终展示完整原文。
 
 ### 检索工具参数
